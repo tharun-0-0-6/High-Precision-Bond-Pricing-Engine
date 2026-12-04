@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # BondIQ
 
 BondIQ is a deterministic bond-pricing and financial-analytics application for
@@ -275,3 +276,6 @@ Batch valuation:
 - Ex-coupon treatment is not implemented.
 - Floating-rate products are not fully priced.
 - Docker build could not be executed locally because Docker is not installed.
+=======
+# High-Precision-Bond-Pricing-Engine
+>>>>>>> 2f85a7f4d476579f3b2030512d284b28e993c38a
