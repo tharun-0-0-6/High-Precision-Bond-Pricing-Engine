@@ -1,0 +1,1 @@
+cash_flow_id,bond_id,bond_terms_id,period_number,accrual_start_date,accrual_end_date,unadjusted_payment_date,payment_date,year_fraction,coupon_amount,principal_amount,total_amount,reference_periods_json,currency

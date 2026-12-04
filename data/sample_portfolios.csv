@@ -1,0 +1,4 @@
+portfolio_id,portfolio_name,owner_reference,base_currency,created_date,description,data_status
+PORT001,Conservative Income Portfolio,DEMO_USER_001,INR,2026-01-05,Synthetic income-oriented demonstration portfolio,SYNTHETIC_DEMO_DATA
+PORT002,Balanced Bond Portfolio,DEMO_USER_001,INR,2026-01-12,Synthetic mixed sovereign and corporate bond portfolio,SYNTHETIC_DEMO_DATA
+PORT003,Short-Term Portfolio,DEMO_USER_002,INR,2026-02-01,Synthetic shorter-maturity demonstration portfolio,SYNTHETIC_DEMO_DATA

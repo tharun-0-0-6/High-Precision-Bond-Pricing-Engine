@@ -1,0 +1,9 @@
+bond_id,issuer_name,currency,face_value,coupon_rate_pct,coupon_frequency_per_year,issue_date,maturity_date,day_count_convention,business_day_convention,payment_frequency,principal_repayment_type,redemption_value_per_100,is_zero_coupon,description
+BOND001,Example Sovereign,INR,1000.00,7.0000,2,2024-01-15,2029-01-15,ACT_ACT_ISDA,UNADJUSTED,2,BULLET,100.00,FALSE,Fixed-rate semiannual coupon; mid-life
+BOND002,Example Sovereign,INR,1000.00,6.2500,1,2023-06-30,2028-06-30,ACT_365_FIXED,UNADJUSTED,1,BULLET,100.00,FALSE,Fixed-rate annual coupon; settlement on coupon date
+BOND003,Example Infrastructure Ltd,INR,1000.00,8.4000,4,2024-03-31,2027-03-31,30_360_US,UNADJUSTED,4,BULLET,100.00,FALSE,Fixed-rate quarterly coupon; 30/360 US; end-of-month schedule
+BOND004,Example Corporate Ltd,INR,1000.00,0.0000,1,2024-01-01,2029-01-01,ACT_365_FIXED,UNADJUSTED,1,BULLET,100.00,TRUE,Zero-coupon bond; bullet redemption
+BOND005,Example Utility Ltd,INR,1000.00,7.8000,2,2024-04-01,2030-04-01,ACT_360,UNADJUSTED,2,BULLET,100.00,FALSE,Fixed-rate semiannual coupon; ACT/360
+BOND006,Example Sovereign,INR,1000.00,5.5000,2,2022-02-28,2027-02-28,30_360_US,UNADJUSTED,2,BULLET,100.00,FALSE,Fixed-rate semiannual coupon; 30/360 US
+BOND007,Example Transport Ltd,INR,1000.00,9.0000,12,2025-01-01,2027-01-01,ACT_365_FIXED,UNADJUSTED,12,BULLET,100.00,FALSE,Fixed-rate monthly coupon; ACT/365 Fixed
+BOND008,Example Renewable Ltd,INR,1000.00,6.7500,2,2025-05-15,2030-05-15,ACT_ACT_ISDA,UNADJUSTED,2,BULLET,100.00,FALSE,Fixed-rate semiannual coupon; ACT/ACT ISDA

@@ -1,0 +1,14 @@
+# Build output and installed packages
+**/target/
+**/node_modules/
+**/dist/
+
+# Local runtime files
+data/.bondiq.lock
+data/*.bak
+*.log
+
+# Local settings and secrets
+.env
+.env.*
+!.env.example

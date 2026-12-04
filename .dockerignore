@@ -1,0 +1,7 @@
+.git
+.github
+**/.git
+**/node_modules
+**/dist
+**/target
+**/*.log

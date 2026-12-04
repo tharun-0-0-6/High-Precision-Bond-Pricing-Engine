@@ -1,0 +1,277 @@
+# BondIQ
+
+BondIQ is a deterministic bond-pricing and financial-analytics application for
+fixed-rate and zero-coupon bullet bonds. It provides day-count calculations,
+cash-flow schedules, dirty/clean pricing, YTM, duration, convexity, sensitivity,
+price elasticity, portfolios, valuation history, CSV workflows, and batch
+valuation. It runs locally without external market feeds.
+
+## Problem statement
+
+The application converts explicit bond terms and market inputs into reproducible
+cash flows and valuation results. It is not a live trading system and does not
+depend on machine-learning models or paid APIs.
+
+## Technology stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Java 21, Spring Boot 3.5.7, Maven |
+| Web API | Spring Web, Bean Validation |
+| Persistence | CSV-backed transactional storage |
+| CSV | Apache Commons CSV 1.14.1 |
+| Frontend | React 19.1.1, TypeScript 5.9.3, Vite 7.1.12 |
+| Charts | Recharts 3.11.3 |
+| Testing | JUnit 5, Spring Test, Mockito |
+
+### Dependencies
+
+- `spring-boot-starter-web`: REST controllers, JSON, embedded Tomcat.
+- `spring-boot-starter-validation`: DTO validation.
+- `commons-csv`: safe CSV parsing and generation.
+- `spring-boot-starter-test`: test framework, Spring MockMvc, and Mockito.
+- `react`, `react-dom`: UI rendering.
+- `recharts`: analytics charts.
+- `typescript`, `vite`, `@vitejs/plugin-react`: typed frontend build.
+
+No frontend router, state-management framework, Axios client, database ORM, or
+calculation dependency is added beyond the required dependencies.
+
+## Architecture
+
+```text
+Browser
+  -> React/TypeScript frontend
+  -> REST DTO/controller layer
+  -> application services
+  -> independent calculation engines
+  -> CSV persistence repositories
+  -> atomic CSV files under data/
+```
+
+The calculation layer is independent of HTTP and persistence. Valuation inputs
+contain valuation date, settlement date, bond terms, market observation, day
+count, yield convention, compounding, and rounding policy. Financial values use
+`BigDecimal` and 8-place `HALF_UP` result rounding.
+
+## Directory structure
+
+```text
+yubi-challenge/
+├── README.md
+├── SUBMISSION.md
+├── Dockerfile
+├── .dockerignore
+├── data/
+├── src/
+│   ├── backend/
+│   │   ├── pom.xml
+│   │   └── src/
+│   │       ├── main/java/com/bondiq/
+│   │       └── main/resources/
+│   └── frontend/
+│       ├── package.json
+│       ├── package-lock.json
+│       └── src/
+└── tests/
+    ├── unit/
+    ├── integration/
+    ├── api/
+    └── performance/
+```
+
+## Prerequisites
+
+- Java 21
+- Maven 3.9 or newer
+- Node.js 22 with npm
+- Docker Engine or Docker Desktop if using containers
+
+## Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `BONDIQ_DATA_DIR` | Project `data/` | CSV storage directory |
+| `SERVER_PORT` | `8080` | Backend HTTP port |
+| `VITE_API_BASE_URL` | `http://localhost:8080/api` | Frontend API URL |
+
+Example:
+
+```powershell
+$env:BONDIQ_DATA_DIR = "C:\BondIQ\data"
+$env:SERVER_PORT = "8080"
+```
+
+The data directory must be writable. One application process may lock a CSV
+directory at a time. Writes use temporary files, atomic replacement, and `.bak`
+files. The supplied fixture `expected_elasticity_results.csv` is read-only.
+
+## MySQL status
+
+The master specification requests MySQL/JPA, but the implemented and verified
+runtime currently uses CSV persistence. This is a documented submission
+limitation. No MySQL connection or credential is required for local execution.
+The logical bond, terms, market, cash-flow, valuation, portfolio, holding, and
+elasticity entities are retained in the CSV schemas and supplemental metadata.
+MySQL/JPA remains a future enhancement, not an enabled but unverified dependency.
+
+## Start locally
+
+From the project root:
+
+```powershell
+# Terminal 1
+cd src/backend
+mvn spring-boot:run
+
+# Terminal 2
+cd src/frontend
+npm ci
+npm run dev
+```
+
+Open `http://localhost:5173`. The API is at `http://localhost:8080/api`.
+
+Only start one backend process because the CSV storage directory is locked
+against concurrent writers.
+
+## Docker
+
+Docker is reproducible with this Dockerfile, but Docker was unavailable on the
+verification host:
+
+```powershell
+cd "F:\Projects\High precision bonding engine\yubi-challenge"
+docker build -t bondiq:submission .
+docker run --rm -p 8080:8080 -v "${PWD}\data:/app/data" bondiq:submission
+```
+
+The container runs the frontend build inside the backend application jar.
+The `/app/data` volume preserves CSV records. Set `BONDIQ_DATA_DIR=/app/data`
+when overriding container configuration.
+
+Because this runtime has no MySQL mode, Docker connects to no external
+database. It uses the mounted CSV directory only.
+
+## Run tests
+
+```powershell
+cd src/backend
+mvn test
+```
+
+Frontend production build:
+
+```powershell
+cd src/frontend
+npm ci
+npm run build
+```
+
+There is no frontend test runner; browser/API behavior is verified by the
+backend integration suite and the production build.
+
+## REST API reference
+
+### Bonds
+
+- `GET /api/bonds`
+- `GET /api/bonds/{id}`
+- `POST /api/bonds`
+- `PUT /api/bonds/{id}`
+- `DELETE /api/bonds/{id}`
+
+### Market data
+
+- `GET /api/market-observations`
+- `POST /api/market-observations`
+- `POST /api/market-observations/import`
+
+### Schedules and valuations
+
+- `POST /api/bonds/{id}/cashflows`
+- `POST /api/valuations/price`
+- `POST /api/valuations/ytm`
+- `POST /api/valuations/risk`
+- `POST /api/valuations/batch`
+- `GET /api/valuations/history`
+
+### Elasticity
+
+- `POST /api/elasticity/calculate`
+- `POST /api/elasticity/calculate-pair`
+- `POST /api/elasticity/simulate`
+- `POST /api/elasticity-observations/import`
+
+### Portfolios
+
+- `GET /api/portfolios`
+- `POST /api/portfolios`
+- `POST /api/portfolios/{id}/holdings`
+- `PUT /api/portfolios/{id}/holdings/{bondId}`
+- `DELETE /api/portfolios/{id}/holdings/{bondId}`
+- `GET /api/portfolios/{id}/valuation?asOfDate=YYYY-MM-DD`
+
+### CSV reports
+
+- `GET /api/reports/valuation/{id}/csv`
+- `GET /api/reports/cashflows/{bondId}/csv`
+- `GET /api/reports/portfolio/{id}/csv?asOfDate=YYYY-MM-DD`
+- `GET /api/reports/elasticity-observations/csv`
+- `GET /api/reports/elasticity-results/csv`
+
+## Sample inputs
+
+Price a bond:
+
+```json
+{
+  "valuation": {
+    "bondId": "BOND-001",
+    "termsVersion": 1,
+    "valuationDate": "2025-01-14",
+    "settlementDate": "2025-01-15",
+    "yieldCompounding": "PERIODIC_NOMINAL",
+    "yieldFrequencyPerYear": 2,
+    "yieldTimeDayCountConvention": "ACT_365_FIXED"
+  },
+  "annualYieldDecimal": 0.045
+}
+```
+
+Import sample CSV files:
+
+```powershell
+curl.exe -F "file=@..\..\data\sample_bonds.csv;type=text/csv" http://localhost:8080/api/bonds/import
+curl.exe -F "file=@..\..\data\sample_market_data.csv;type=text/csv" http://localhost:8080/api/market-observations/import
+curl.exe -F "file=@..\..\data\sample_elasticity_data.csv;type=text/csv" http://localhost:8080/api/elasticity-observations/import
+```
+
+Batch valuation:
+
+```json
+{
+  "valuations": [
+    {
+      "valuation": {
+        "bondId": "BOND-001",
+        "termsVersion": 1,
+        "valuationDate": "2025-01-14",
+        "settlementDate": "2025-01-15",
+        "yieldCompounding": "PERIODIC_NOMINAL",
+        "yieldFrequencyPerYear": 2,
+        "yieldTimeDayCountConvention": "ACT_365_FIXED"
+      },
+      "annualYieldDecimal": 0.045
+    }
+  ]
+}
+```
+
+## Limitations
+
+- MySQL/JPA persistence is not implemented in the verified runtime.
+- FX conversion is not implemented; portfolio holdings must match the base currency.
+- Ex-coupon treatment is not implemented.
+- Floating-rate products are not fully priced.
+- Docker build could not be executed locally because Docker is not installed.

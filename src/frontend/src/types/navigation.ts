@@ -1,0 +1,10 @@
+export type PageId =
+  | 'dashboard'
+  | 'bonds'
+  | 'terms'
+  | 'market'
+  | 'valuation'
+  | 'risk'
+  | 'elasticity'
+  | 'portfolio'
+  | 'reports'
