@@ -1,6 +1,6 @@
 # [1] High-Precision Bond Pricing Engine
 
-- Candidate Name: Tharunkkumar V & High-Precision Bond Pricing Engine
+- Candidate Name: Tharunkkumar V
 - Institution & Roll Identifier: CEG, Anna University | 2023103040
 - GitHub Repository Link: https://github.com/tharun-0-0-6/High-Precision-Bond-Pricing-Engine
 - Target Commit Hash: [Fill in with the frozen 7-to-40 character SHA]
