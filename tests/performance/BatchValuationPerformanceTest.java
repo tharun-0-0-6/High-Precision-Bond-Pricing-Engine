@@ -37,7 +37,7 @@ class BatchValuationPerformanceTest {
                 System.getProperty("java.version"),
                 Runtime.getRuntime().availableProcessors());
 
-        int[] bondCounts = {1, 10, 100};
+        int[] bondCounts = {1, 10, 100, 1_000};
         for (int bondCount : bondCounts) {
             long[] samples = new long[5];
             int cashFlowCount = 0;
@@ -57,47 +57,57 @@ class BatchValuationPerformanceTest {
     }
 
     private int executeBatch(int bondCount) {
-        BondScheduleTerms terms = new BondScheduleTerms(
-                new BigDecimal("100"),
-                new BigDecimal("0.085"),
-                LocalDate.of(2021, 6, 30),
-                LocalDate.of(2023, 6, 30),
-                2,
-                new ActActIcmaDayCount(),
-                BusinessDayConvention.UNADJUSTED,
-                new BigDecimal("100"));
-        ScheduleOptions options = new ScheduleOptions(
-                ScheduleGenerationDirection.FORWARD,
-                null,
-                null,
-                StubType.SHORT,
-                StubType.SHORT,
-                false,
-                CouponAmountMethod.DAY_COUNT_BASED,
-                HolidayCalendar.weekendsOnly(),
-                null,
-                0);
-        GeneratedCashFlowSchedule schedule =
-                new CashFlowScheduleEngine().generate(terms, options);
-        List<ReferenceCouponPeriod> periods = schedule.cashFlows().stream()
-                .flatMap(flow -> flow.referencePeriods().stream())
-                .distinct()
-                .toList();
-        DayCountContext context = new DayCountContext(2, periods, false,
-                LocalDate.of(2023, 6, 30));
-        BondYieldConvention convention = new BondYieldConvention(
-                YieldCompoundingMethod.PERIODIC_NOMINAL,
-                2,
-                new ActActIcmaDayCount(),
-                context);
         BondPricingEngine engine = new BondPricingEngine();
+        CashFlowScheduleEngine scheduleEngine = new CashFlowScheduleEngine();
+        int[] frequencies = {1, 2, 4};
         int cashFlowCount = 0;
         for (int index = 0; index < bondCount; index++) {
+            LocalDate issueDate = LocalDate.of(2020 + index % 5, 6, 30);
+            LocalDate maturityDate = issueDate.plusYears(1 + index % 10);
+            int frequency = frequencies[index % frequencies.length];
+            BigDecimal faceValue = new BigDecimal("1000")
+                    .add(BigDecimal.valueOf(index * 10L));
+            BigDecimal couponRate = new BigDecimal("0.02")
+                    .add(new BigDecimal("0.003").multiply(BigDecimal.valueOf(index % 15)));
+            BondScheduleTerms terms = new BondScheduleTerms(
+                    faceValue,
+                    couponRate,
+                    issueDate,
+                    maturityDate,
+                    frequency,
+                    new ActActIcmaDayCount(),
+                    BusinessDayConvention.UNADJUSTED,
+                    faceValue);
+            ScheduleOptions options = new ScheduleOptions(
+                    ScheduleGenerationDirection.FORWARD,
+                    null,
+                    null,
+                    StubType.SHORT,
+                    StubType.SHORT,
+                    false,
+                    CouponAmountMethod.DAY_COUNT_BASED,
+                    HolidayCalendar.weekendsOnly(),
+                    null,
+                    0);
+            GeneratedCashFlowSchedule schedule = scheduleEngine.generate(terms, options);
+            List<ReferenceCouponPeriod> periods = schedule.cashFlows().stream()
+                    .flatMap(flow -> flow.referencePeriods().stream())
+                    .distinct()
+                    .toList();
+            DayCountContext context = new DayCountContext(
+                    frequency, periods, false, maturityDate);
+            BondYieldConvention convention = new BondYieldConvention(
+                    YieldCompoundingMethod.PERIODIC_NOMINAL,
+                    frequency,
+                    new ActActIcmaDayCount(),
+                    context);
             BondPricingRequest request = new BondPricingRequest(
                     terms,
                     schedule,
-                    LocalDate.of(2021, 6, 30),
-                    new BigDecimal("0.07"),
+                    issueDate,
+                    new BigDecimal("0.01")
+                            .add(new BigDecimal("0.004").multiply(
+                                    BigDecimal.valueOf(index % 20))),
                     convention,
                     false);
             engine.price(request);

@@ -3,7 +3,7 @@ import type { ApiErrorResponse } from '../types/api'
 const configuredApiUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '')
 export const API_BASE_URL = configuredApiUrl
   ? configuredApiUrl.replace(/\/elasticity$/, '')
-  : 'http://localhost:8080/api'
+  : '/api'
 
 export class ApiError extends Error {
   readonly status: number

@@ -1,61 +1,84 @@
 # [1] High-Precision Bond Pricing Engine
-Candidate Name: [Full Name]  
-Institution & Roll Identifier: [College Name | Roll Number]  
-GitHub Repository Link: [Repository URL]  
-Target Commit Hash: [Exact 7-to-40 character SHA]
+
+- Candidate Name: [Fill in before submission]
+- Institution & Roll Identifier: CEG, Anna University | 2023103040
+- GitHub Repository Link: https://github.com/tharun-0-0-6/High-Precision-Bond-Pricing-Engine
+- Target Commit Hash: [Fill in with the frozen 7-to-40 character SHA]
 
 ## 1. Problem Definition
-BondIQ calculates contractual cash flows and fixed-income analytics from explicit
-bond terms and market inputs. It supports fixed/zero-coupon bullets, clean and dirty
-prices, YTM, duration, convexity, sensitivity, elasticity, portfolios, history,
-batch valuation, and CSV reports.
+
+BondIQ calculates contractual cash flows and fixed-income analytics from
+explicit bond terms and market inputs. It supports fixed-rate and zero-coupon
+bullet bonds, day-count conventions, clean and dirty prices, yield to maturity,
+duration, convexity, sensitivity, price elasticity, portfolios, batch
+valuation, history, and CSV reports.
 
 ## 2. Solution Approach
-Spring Boot REST DTOs delegate to isolated Java calculation engines; React uses
-browser `fetch` and real loading/error states. CSV storage is transactional and
-process-locked, retaining terms, observations, schedules, and replay inputs.
-Trade-off: CSV storage provided a working dependency-light local implementation
-rather than an unverified database adapter.
 
-## 3. UI Design
-Responsive application-level pages cover dashboard, bonds, terms, market data,
-valuation, risk, elasticity, portfolios, and reports. Controls call working APIs.
+The React interface calls a Spring Boot REST API. Controllers validate request
+DTOs and delegate to application services and isolated calculation engines.
+CSV-backed persistence stores bonds, terms, market observations, valuations,
+portfolios, and reports. The trade-off is a dependency-light local
+implementation rather than an incomplete MySQL/JPA adapter.
+
+## 3. User Interface
+
+The interface provides dashboard, bond, terms, market-data, valuation, risk,
+elasticity, portfolio, and report pages. Forms call the API and display
+loading, validation, and error states.
 
 ## 4. Architecture and Mathematics
-Periodic price is `sum(CF_i/(1+y/m)^(m*tau_i))`; continuous price uses
-`exp(-y*tau)`. Dirty price is discounted present value; clean equals dirty minus
-accrued interest; price/100 divides currency amount by face value. YTM uses
-bracket-checked bisection. Risk uses Macaulay/modified duration, convexity, and
-finite differences. Elasticity uses midpoint percentages:
-`((Q2-Q1)/((Q1+Q2)/2))/((P2-P1)/((P1+P2)/2))`.
 
-## 5. Invariants and Edge Cases
-Explicit inputs produce repeatable outputs. Schedules are ordered, bullet principal
-occurs once at maturity, every flow equals coupon plus principal, dirty equals
-clean plus accrued interest, and repricing uses original conventions. Tests cover
-negative/zero/reversed values, missing brackets, non-convergence, duplicates,
-invalid CSV, and currency mismatches. Linked ordering replaced unordered iteration
-where output order is relevant.
+For periodic compounding, price is
+`sum(CF_i/(1+y/m)^(m*tau_i))`; for continuous compounding it is
+`sum(CF_i*exp(-y*tau_i))`. Dirty price is discounted present value; clean price
+equals dirty price minus accrued interest. YTM uses bracket-checked bisection.
+Risk analytics include Macaulay and modified duration, convexity, and finite
+differences. Elasticity uses midpoint percentage changes. Monetary calculations
+use `BigDecimal` with explicit rounding; discount exponents use Java `double`.
 
-## 6. Benchmarks
-Actual Prompt 11 calculation benchmark: Windows 11, Java 21.0.12.1, 20 processors.
-1 bond/4 flows: 0 ms median; 10/40: 0 ms; 100/400: 4 ms. Method: five-run median
-after warm-up, calculation only. This is not a throughput claim.
+## 5. Invariants and Edge Conditions
 
-## 7. Trade-offs and Limits
-BigDecimal and `HALF_UP` rounding provide financial precision; Java double is
-limited to fractional discount exponentiation. CSV scales below MySQL and is the
-active runtime. FX, ex-coupon, and floating-rate pricing are not implemented.
-MySQL/JPA is requested by the master but incomplete in this implementation.
-For 10x scale, pre-load persistence data and use bounded workers or a repository.
+Tests cover deterministic repricing, ordered schedules, principal paid once at
+maturity, coupon/principal cash-flow totals, clean/dirty price reconciliation,
+day-count conventions, yield-bracket failures, invalid and duplicate CSV rows,
+persistence locking, and portfolio currency mismatches. The performance test
+also evaluates generated varied workloads up to 1,000 bonds rather than
+repeating one fixture. The suite contains 102 tests; the recorded `mvn test`
+run passed with no failures, errors, or skips.
+
+## 6. Benchmarks and Execution
+
+The batch benchmark ran on Windows 11 amd64, Java 21.0.12.1, with 20
+processors. It deterministically generates differing maturities, face values,
+coupon rates, yields, and annual/semiannual/quarterly frequencies. After JVM
+warm-up, five-run medians were 35 ms for 100 bonds/1,279 flows and 251 ms for
+1,000 bonds/12,829 flows. Measurements include schedule generation and pricing,
+exclude persistence, and are not throughput guarantees. The latest cached
+Docker build reported 8.7 seconds and the application started successfully. A
+cold Docker build on the development network exceeded 180 seconds because of
+base-image downloads; cold-start compliance is therefore not claimed without a
+representative clean-machine measurement.
+
+## 7. Trade-Offs and Limits
+
+Financial precision and explicit conventions are prioritized over floating
+point throughput. CSV storage is suitable for the local challenge workload but
+does not scale like a database. FX conversion, ex-coupon treatment, and full
+floating-rate pricing are not implemented. At 10x throughput, persistence and
+CSV locking need replacement with a database and bounded concurrent workers.
 
 ## 8. AI Assistance Audit
-GitHub Copilot/Copilot CLI in VS Code assisted implementation and verification.
-One defect was a CSV-report constructor ambiguity: Spring reported `No default
-constructor found`. The obsolete constructor was removed and the suite rerun.
-Docker was unavailable on the verification host, so no image build is claimed.
+
+GitHub Copilot/Copilot CLI in VS Code assisted development and verification.
+[Confirm and add any other LLM engines or AI coding tools used.] One diagnosed
+issue was a CSV-report constructor ambiguity that caused Spring to report `No
+default constructor found`; removing the obsolete constructor resolved it, and
+the backend test suite was rerun.
 
 ## Empirical Verification
-Actual: `mvn test` passed 102 tests, 0 failures/errors/skips, and
-`npm run build` passed. OpenGamma-equivalent and P1=100/P2=110/Q1=1000/Q2=900
-elasticity cases were covered.
+
+`mvn test` passed 102 tests. `npm run build` passed. The Docker Compose service
+was built and started successfully with the sample-data volume; the cached run
+completed under the 3-minute target. Cold image-pull timing depends on registry
+network speed and exceeded the target in the observed development environment.

@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # BondIQ
 
 BondIQ is a deterministic bond-pricing and financial-analytics application for
@@ -15,15 +14,15 @@ depend on machine-learning models or paid APIs.
 
 ## Technology stack
 
-| Layer | Technology |
-| --- | --- |
-| Backend | Java 21, Spring Boot 3.5.7, Maven |
-| Web API | Spring Web, Bean Validation |
-| Persistence | CSV-backed transactional storage |
-| CSV | Apache Commons CSV 1.14.1 |
-| Frontend | React 19.1.1, TypeScript 5.9.3, Vite 7.1.12 |
-| Charts | Recharts 3.11.3 |
-| Testing | JUnit 5, Spring Test, Mockito |
+| Layer       | Technology                                  |
+| ----------- | ------------------------------------------- |
+| Backend     | Java 21, Spring Boot 3.5.7, Maven           |
+| Web API     | Spring Web, Bean Validation                 |
+| Persistence | CSV-backed transactional storage            |
+| CSV         | Apache Commons CSV 1.14.1                   |
+| Frontend    | React 19.1.1, TypeScript 5.9.3, Vite 7.1.12 |
+| Charts      | Recharts 3.11.3                             |
+| Testing     | JUnit 5, Spring Test, Mockito               |
 
 ### Dependencies
 
@@ -62,6 +61,7 @@ yubi-challenge/
 ├── README.md
 ├── SUBMISSION.md
 ├── Dockerfile
+├── compose.yaml
 ├── .dockerignore
 ├── data/
 ├── src/
@@ -84,17 +84,18 @@ yubi-challenge/
 ## Prerequisites
 
 - Java 21
-- Maven 3.9 or newer
+- Maven 3.9.9
 - Node.js 22 with npm
 - Docker Engine or Docker Desktop if using containers
 
 ## Environment variables
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `BONDIQ_DATA_DIR` | Project `data/` | CSV storage directory |
-| `SERVER_PORT` | `8080` | Backend HTTP port |
-| `VITE_API_BASE_URL` | `http://localhost:8080/api` | Frontend API URL |
+| Variable              | Default                       | Purpose               |
+| --------------------- | ----------------------------- | --------------------- |
+| `BONDIQ_DATA_DIR`   | Project `data/`             | CSV storage directory |
+| `SERVER_PORT`       | `8080`                      | Backend HTTP port     |
+| `BONDIQ_HOST_PORT`  | `8081`                      | Docker host port      |
+| `VITE_API_BASE_URL` | Same-origin `/api`          | Frontend API URL      |
 
 Example:
 
@@ -138,21 +139,25 @@ against concurrent writers.
 
 ## Docker
 
-Docker is reproducible with this Dockerfile, but Docker was unavailable on the
-verification host:
+From the `yubi-challenge` directory, build and start the application, including
+the frontend and sample CSV data, with one command:
 
 ```powershell
-cd "F:\Projects\High precision bonding engine\yubi-challenge"
-docker build -t bondiq:submission .
-docker run --rm -p 8080:8080 -v "${PWD}\data:/app/data" bondiq:submission
+docker compose up --build
 ```
 
-The container runs the frontend build inside the backend application jar.
-The `/app/data` volume preserves CSV records. Set `BONDIQ_DATA_DIR=/app/data`
-when overriding container configuration.
+Open `http://localhost:8081` (or the value of `BONDIQ_HOST_PORT`). The default
+avoids conflicts with a local backend already using port 8080. To select another
+host port in PowerShell, set `$env:BONDIQ_HOST_PORT = "8082"` before running
+Compose. The frontend calls the API through the same host and port. Docker
+builds the frontend and backend, then seeds the named CSV volume with sample
+data on its first start. The named volume preserves records between runs.
+Tests are run separately with `mvn test` and are not run during image
+packaging. Stop the foreground service with Ctrl+C; remove the container with
+`docker compose down`.
 
 Because this runtime has no MySQL mode, Docker connects to no external
-database. It uses the mounted CSV directory only.
+database. It uses the seeded CSV volume only.
 
 ## Run tests
 
@@ -160,6 +165,11 @@ database. It uses the mounted CSV directory only.
 cd src/backend
 mvn test
 ```
+
+The batch benchmark generates varied bonds across annual, semiannual, and
+quarterly coupons, different maturities, face values, coupon rates, and yields.
+It measures batches through 1,000 bonds and 12,829 generated cash flows on the
+recorded development machine.
 
 Frontend production build:
 
@@ -275,7 +285,3 @@ Batch valuation:
 - FX conversion is not implemented; portfolio holdings must match the base currency.
 - Ex-coupon treatment is not implemented.
 - Floating-rate products are not fully priced.
-- Docker build could not be executed locally because Docker is not installed.
-=======
-# High-Precision-Bond-Pricing-Engine
->>>>>>> 2f85a7f4d476579f3b2030512d284b28e993c38a
