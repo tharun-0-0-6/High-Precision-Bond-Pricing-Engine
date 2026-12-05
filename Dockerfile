@@ -15,8 +15,12 @@ COPY data data
 COPY --from=frontend-build /workspace/src/frontend/dist src/backend/src/main/resources/static
 RUN --mount=type=cache,target=/root/.m2 mvn -B -Dmaven.test.skip=true -f src/backend/pom.xml package
 
+FROM backend-build AS backend-test
+RUN --mount=type=cache,target=/root/.m2 mvn -B -f src/backend/pom.xml test
+
 FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
 WORKDIR /app
+LABEL org.opencontainers.image.source="https://github.com/tharun-0-0-6/High-Precision-Bond-Pricing-Engine"
 ENV BONDIQ_DATA_DIR=/app/data
 ENV SERVER_PORT=8080
 COPY --from=backend-build /workspace/src/backend/target/bondiq-0.0.1-SNAPSHOT.jar app.jar

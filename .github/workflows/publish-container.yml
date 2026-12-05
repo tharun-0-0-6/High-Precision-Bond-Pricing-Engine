@@ -1,0 +1,41 @@
+name: Test and publish container
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test-and-publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Set up Buildx
+        run: docker buildx create --name bondiq-builder --driver docker-container --use
+
+      - name: Run backend tests
+        run: docker buildx build --platform linux/amd64 --target backend-test --load --tag bondiq-tests .
+
+      - name: Log in to GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and publish commit-tagged image
+        env:
+          IMAGE: ghcr.io/tharun-0-0-6/high-precision-bond-pricing-engine
+        run: |
+          docker buildx build \
+            --platform linux/amd64 \
+            --provenance=false \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --tag "$IMAGE:latest" \
+            --tag "$IMAGE:$GITHUB_SHA" \
+            --push .

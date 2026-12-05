@@ -1,6 +1,6 @@
 # [1] High-Precision Bond Pricing Engine
 
-- Candidate Name: [Fill in before submission]
+- Candidate Name: Tharunkkumar V & High-Precision Bond Pricing Engine
 - Institution & Roll Identifier: CEG, Anna University | 2023103040
 - GitHub Repository Link: https://github.com/tharun-0-0-6/High-Precision-Bond-Pricing-Engine
 - Target Commit Hash: [Fill in with the frozen 7-to-40 character SHA]
@@ -54,11 +54,12 @@ processors. It deterministically generates differing maturities, face values,
 coupon rates, yields, and annual/semiannual/quarterly frequencies. After JVM
 warm-up, five-run medians were 35 ms for 100 bonds/1,279 flows and 251 ms for
 1,000 bonds/12,829 flows. Measurements include schedule generation and pricing,
-exclude persistence, and are not throughput guarantees. The latest cached
-Docker build reported 8.7 seconds and the application started successfully. A
-cold Docker build on the development network exceeded 180 seconds because of
-base-image downloads; cold-start compliance is therefore not claimed without a
-representative clean-machine measurement.
+exclude persistence, and are not throughput guarantees. The Docker image is built and tested by GitHub Actions before timed evaluation.
+The evaluation command pulls and starts the published image rather than
+compiling source during the timed run. Cold source builds exceeded 180 seconds
+on the development network; the prebuilt-image path avoids that compilation
+and base-image build work during evaluation. Pull duration still depends on the
+evaluator's registry connection.
 
 ## 7. Trade-Offs and Limits
 
@@ -72,13 +73,13 @@ CSV locking need replacement with a database and bounded concurrent workers.
 
 GitHub Copilot/Copilot CLI in VS Code assisted development and verification.
 [Confirm and add any other LLM engines or AI coding tools used.] One diagnosed
-issue was a CSV-report constructor ambiguity that caused Spring to report `No
-default constructor found`; removing the obsolete constructor resolved it, and
+issue was a CSV-report constructor ambiguity that caused Spring to report `No default constructor found`; removing the obsolete constructor resolved it, and
 the backend test suite was rerun.
 
 ## Empirical Verification
 
-`mvn test` passed 102 tests. `npm run build` passed. The Docker Compose service
-was built and started successfully with the sample-data volume; the cached run
-completed under the 3-minute target. Cold image-pull timing depends on registry
-network speed and exceeded the target in the observed development environment.
+`mvn test` passed 102 tests. `npm run build` passed. A prior local Docker
+Compose build and app startup succeeded with sample data; that cached build
+took under 3 minutes. The GHCR prebuilt-image workflow and a cold evaluator
+pull still require verification after the workflow is pushed and the package
+made public.

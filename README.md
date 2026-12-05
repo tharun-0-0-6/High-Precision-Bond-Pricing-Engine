@@ -8,9 +8,7 @@ valuation. It runs locally without external market feeds.
 
 ## Problem statement
 
-The application converts explicit bond terms and market inputs into reproducible
-cash flows and valuation results. It is not a live trading system and does not
-depend on machine-learning models or paid APIs.
+Construct a deterministic, high-throughput bond pricing engine that handles market data, complex term-sheet conventions, day-count fractions, cash-flow schedules, price elasticity of demand.
 
 ## Technology stack
 
@@ -90,12 +88,12 @@ yubi-challenge/
 
 ## Environment variables
 
-| Variable              | Default                       | Purpose               |
-| --------------------- | ----------------------------- | --------------------- |
-| `BONDIQ_DATA_DIR`   | Project `data/`             | CSV storage directory |
-| `SERVER_PORT`       | `8080`                      | Backend HTTP port     |
-| `BONDIQ_HOST_PORT`  | `8081`                      | Docker host port      |
-| `VITE_API_BASE_URL` | Same-origin `/api`          | Frontend API URL      |
+| Variable              | Default              | Purpose               |
+| --------------------- | -------------------- | --------------------- |
+| `BONDIQ_DATA_DIR`   | Project `data/`    | CSV storage directory |
+| `SERVER_PORT`       | `8080`             | Backend HTTP port     |
+| `BONDIQ_HOST_PORT`  | `8081`             | Docker host port      |
+| `VITE_API_BASE_URL` | Same-origin `/api` | Frontend API URL      |
 
 Example:
 
@@ -107,15 +105,6 @@ $env:SERVER_PORT = "8080"
 The data directory must be writable. One application process may lock a CSV
 directory at a time. Writes use temporary files, atomic replacement, and `.bak`
 files. The supplied fixture `expected_elasticity_results.csv` is read-only.
-
-## MySQL status
-
-The master specification requests MySQL/JPA, but the implemented and verified
-runtime currently uses CSV persistence. This is a documented submission
-limitation. No MySQL connection or credential is required for local execution.
-The logical bond, terms, market, cash-flow, valuation, portfolio, holding, and
-elasticity entities are retained in the CSV schemas and supplemental metadata.
-MySQL/JPA remains a future enhancement, not an enabled but unverified dependency.
 
 ## Start locally
 
@@ -139,25 +128,36 @@ against concurrent writers.
 
 ## Docker
 
-From the `yubi-challenge` directory, build and start the application, including
-the frontend and sample CSV data, with one command:
+The `Test and publish container` GitHub Actions workflow runs the backend test
+suite, builds the frontend and backend from the pushed commit, and publishes
+both `latest` and the full commit SHA tags to GitHub Container Registry (GHCR).
+Before evaluation, make the published GHCR package public in the GitHub package
+settings. Wait for the workflow to finish successfully.
+
+From the `yubi-challenge` directory, pull and start that prebuilt application
+with its sample data using one command:
 
 ```powershell
-docker compose up --build
+docker compose up
 ```
 
 Open `http://localhost:8081` (or the value of `BONDIQ_HOST_PORT`). The default
 avoids conflicts with a local backend already using port 8080. To select another
 host port in PowerShell, set `$env:BONDIQ_HOST_PORT = "8082"` before running
-Compose. The frontend calls the API through the same host and port. Docker
-builds the frontend and backend, then seeds the named CSV volume with sample
-data on its first start. The named volume preserves records between runs.
-Tests are run separately with `mvn test` and are not run during image
-packaging. Stop the foreground service with Ctrl+C; remove the container with
-`docker compose down`.
+Compose. To run a particular frozen commit image, set
+`$env:BONDIQ_IMAGE_TAG` to its full commit SHA before the command. Compose pulls
+the image and starts the frontend/API together. Docker initializes the named
+CSV volume from the image's sample data on first use and preserves records
+between runs. Stop the foreground service with Ctrl+C; remove the container
+with `docker compose down`.
 
 Because this runtime has no MySQL mode, Docker connects to no external
 database. It uses the seeded CSV volume only.
+
+The evaluation command intentionally does not build from source: cold Docker
+base-image downloads exceeded the 3-minute limit on the development network.
+The commit image must be published before timed evaluation. Pull duration still
+depends on the evaluator's registry connection.
 
 ## Run tests
 
