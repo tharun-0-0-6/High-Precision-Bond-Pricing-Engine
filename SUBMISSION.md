@@ -80,6 +80,7 @@ the backend test suite was rerun.
 
 `mvn test` passed 102 tests. `npm run build` passed. A prior local Docker
 Compose build and app startup succeeded with sample data; that cached build
-took under 3 minutes. The GHCR prebuilt-image workflow and a cold evaluator
-pull still require verification after the workflow is pushed and the package
-made public.
+took under 3 minutes. GitHub Actions completed successfully for commit
+`5f25e859eaa827f273ff8be9eb6f04cd1b9514b2`, and its GHCR package is public.
+The commit-tagged and `latest` registry manifests were verified anonymously.
+A full cold Docker pull on the evaluator network has not been timed.

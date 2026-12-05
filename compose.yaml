@@ -2,6 +2,7 @@ services:
   bondiq:
     image: ghcr.io/tharun-0-0-6/high-precision-bond-pricing-engine:${BONDIQ_IMAGE_TAG:-latest}
     pull_policy: always
+    platform: linux/amd64
     ports:
       - "${BONDIQ_HOST_PORT:-8081}:8080"
     environment:

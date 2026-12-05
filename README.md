@@ -61,6 +61,9 @@ yubi-challenge/
 ├── Dockerfile
 ├── compose.yaml
 ├── .dockerignore
+├── .github/
+│   └── workflows/
+│       └── publish-container.yml
 ├── data/
 ├── src/
 │   ├── backend/
@@ -81,10 +84,16 @@ yubi-challenge/
 
 ## Prerequisites
 
-- Java 21
-- Maven 3.9.9
-- Node.js 22 with npm
-- Docker Engine or Docker Desktop if using containers
+For the timed, containerized evaluation:
+
+- Docker Engine/Desktop with Docker Compose v2.
+- Outbound network access to GitHub Container Registry (GHCR) for the initial
+  image pull. The published package is public; no registry login is required.
+- Host port `8081` available, or choose another with `BONDIQ_HOST_PORT`.
+
+Java 21, Maven 3.9.9, Node.js 22, and npm are needed only for local source
+development. The evaluation container already contains the built frontend and
+backend.
 
 ## Environment variables
 
@@ -126,38 +135,45 @@ Open `http://localhost:5173`. The API is at `http://localhost:8080/api`.
 Only start one backend process because the CSV storage directory is locked
 against concurrent writers.
 
-## Docker
+## Automated evaluation
 
 The `Test and publish container` GitHub Actions workflow runs the backend test
-suite, builds the frontend and backend from the pushed commit, and publishes
-both `latest` and the full commit SHA tags to GitHub Container Registry (GHCR).
-Before evaluation, make the published GHCR package public in the GitHub package
-settings. Wait for the workflow to finish successfully.
+suite, builds the frontend and backend from each pushed `main` commit, and
+publishes a public GHCR image tagged `latest` and with the full source commit
+SHA. The package is available at
+`ghcr.io/tharun-0-0-6/high-precision-bond-pricing-engine`. For a timed
+evaluation, ensure the workflow for the submitted commit completed
+successfully before the evaluator starts.
 
-From the `yubi-challenge` directory, pull and start that prebuilt application
-with its sample data using one command:
+From this project directory, pull and start the application and sample data
+with one command:
 
 ```powershell
 docker compose up
 ```
 
-Open `http://localhost:8081` (or the value of `BONDIQ_HOST_PORT`). The default
-avoids conflicts with a local backend already using port 8080. To select another
-host port in PowerShell, set `$env:BONDIQ_HOST_PORT = "8082"` before running
-Compose. To run a particular frozen commit image, set
-`$env:BONDIQ_IMAGE_TAG` to its full commit SHA before the command. Compose pulls
-the image and starts the frontend/API together. Docker initializes the named
-CSV volume from the image's sample data on first use and preserves records
-between runs. Stop the foreground service with Ctrl+C; remove the container
-with `docker compose down`.
+Compose pulls the image and serves the React UI and Spring Boot API together.
+Open `http://localhost:8081`. The named CSV volume is initialized from the
+image's sample data on its first run and preserves changes between runs.
+
+An evaluator can verify the running application by loading the UI at `/` and
+requesting `GET /api/bonds` on the same host and port; the API should return
+JSON containing the seeded bonds. To use the exact submitted source revision
+instead of the moving `latest` tag, set `BONDIQ_IMAGE_TAG` to that commit's
+full SHA before starting Compose. To avoid a host-port conflict, set
+`BONDIQ_HOST_PORT` to another available port, such as `8082`.
+
+The timed command deliberately pulls a prebuilt image; it does not compile
+source on the evaluator's machine. GitHub Actions builds and tests that image
+before evaluation. A source build from the Dockerfile is available separately,
+but cold base-image downloads exceeded three minutes on the development
+network, so the source-build path is not the timed evaluation path.
+
+Stop the foreground service with Ctrl+C; remove the container with
+`docker compose down`.
 
 Because this runtime has no MySQL mode, Docker connects to no external
 database. It uses the seeded CSV volume only.
-
-The evaluation command intentionally does not build from source: cold Docker
-base-image downloads exceeded the 3-minute limit on the development network.
-The commit image must be published before timed evaluation. Pull duration still
-depends on the evaluator's registry connection.
 
 ## Run tests
 
@@ -166,10 +182,14 @@ cd src/backend
 mvn test
 ```
 
-The batch benchmark generates varied bonds across annual, semiannual, and
-quarterly coupons, different maturities, face values, coupon rates, and yields.
-It measures batches through 1,000 bonds and 12,829 generated cash flows on the
-recorded development machine.
+The 102 backend tests verify, among other cases, deterministic pricing,
+cash-flow schedule and maturity-principal invariants, dirty/clean/accrued-price
+identity, day-count conventions, invalid and duplicate CSV rejection,
+persistence locking, and portfolio currency validation. The performance test
+generates differing bonds across annual, semiannual, and quarterly coupons,
+maturities, face values, coupon rates, and yields, and measures through 1,000
+bonds / 12,829 cash flows. These are local calculation benchmarks, not a
+production throughput guarantee.
 
 Frontend production build:
 
